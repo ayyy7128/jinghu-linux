@@ -1,0 +1,34 @@
+--- btmtk_char_dev.c.orig	2026-12-23 14:52:52.012810866 +0800
++++ btmtk_char_dev.c	2026-12-23 14:52:52.114807822 +0800
+@@ -24,6 +24,7 @@
+ 
+ #if (USE_DEVICE_NODE == 1)
+ #include "btmtk_proj_sp.h"
++#include "connv3.h"
+ 
+ /*
+  *******************************************************************************
+@@ -561,6 +562,10 @@
+ 			return -1;
+ 		}
+ 		/* wait pre-cal done */
++		if (!g_sbdev->is_pre_cal_done && connv3_get_pre_cal_mode() == 2) {
++			BTMTK_INFO("%s: pre_cal disabled (mode=2), mark is_pre_cal_done=1", __func__);
++			g_sbdev->is_pre_cal_done = TRUE;
++		}
+ 		if (g_sbdev->is_pre_cal_done) {
+ 			/* wait uds_work done or remove uds_work from workqueue */
+ 			cancel_work_sync(&g_sbdev->pwr_on_uds_work);
+--- proj/btmtk_proj_sp.c.orig	2026-12-23 14:52:52.016890744 +0800
++++ proj/btmtk_proj_sp.c	2026-12-23 14:52:52.122967579 +0800
+@@ -1651,6 +1651,10 @@
+ 	// btmtk_fb_notify_register();
+ 
+ 	connv3_sub_drv_ops_register(CONNV3_DRV_TYPE_BT, &btmtk_drv_cbs);
++	if (connv3_get_pre_cal_mode() == 2) {
++		BTMTK_INFO("%s: pre_cal disabled (mode=2), mark is_pre_cal_done=1", __func__);
++		bdev->is_pre_cal_done = TRUE;
++	}
+ #if IS_ENABLED(CONFIG_MTK_UARTHUB)
+ 	if (cif_dev->hub_en) {
+ 		ret = mtk8250_uart_hub_register_cb(btmtk_uarthub_err_cb);

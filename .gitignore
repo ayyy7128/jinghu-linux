@@ -1,0 +1,13 @@
+# Keep prebuilt binaries out of git by default; upload them to GitHub Releases
+prebuilt/
+*.ko
+*.img
+*.efi
+*.fd
+*.tar.gz
+*.log
+*.bak
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc

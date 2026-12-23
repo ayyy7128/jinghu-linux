@@ -1,0 +1,12 @@
+[Unit]
+Description=Load panthor GPU driver after xring_drm card0 is ready
+After=systemd-udev-settle.service
+Before=sddm.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/jinghu-gpu-load.sh
+
+[Install]
+WantedBy=multi-user.target

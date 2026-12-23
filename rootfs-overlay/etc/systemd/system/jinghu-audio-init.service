@@ -1,0 +1,12 @@
+[Unit]
+Description=Xiaomi Pad 7 Ultra (jinghu) 8-Speaker Audio Init (by ayyy)
+After=sys-kernel-debug.mount systemd-udevd.service jinghu-bringup.service
+Before=sddm.service sound.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/jinghu-audio-init.sh
+
+[Install]
+WantedBy=multi-user.target

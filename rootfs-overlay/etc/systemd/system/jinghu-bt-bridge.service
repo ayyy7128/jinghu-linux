@@ -1,0 +1,14 @@
+[Unit]
+Description=Xiaomi Pad 7 Ultra MT6639 /dev/stpbt to BlueZ HCI Bridge (by ayyy)
+After=jinghu-bringup.service jinghu-bt-uart.service bluetooth.service
+Wants=jinghu-bt-uart.service
+
+[Service]
+Type=simple
+ExecStartPre=/sbin/modprobe hci_uart
+ExecStart=/usr/local/bin/jinghu-bt-bridge
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Xiaomi Pad 7 Ultra (jinghu / XRING O1) 8-Speaker ALSA bringup by ayyy
+# 4x CS35L43 Woofers (WUL/WUR/WDL/WDR) + 4x CS35L45 Tweeters (TUL/TUR/TDL/TDR) on XR_TDM7_RX
+set -u
+
+echo "[jinghu-audio] Loading XRING O1 audio kernel modules..."
+for m in xring_audio_hw_soc xring_audio_hw_third xring_audio_asoc; do
+  modprobe "$m" 2>&1 || echo "[jinghu-audio] WARN: modprobe $m failed"
+done
+
+sleep 1
+CARD=$(awk '/xr-snd-card|xring/ {gsub(/\[|\]/,"",$1); print $1; exit}' /proc/asound/cards 2>/dev/null || true)
+if [ -z "$CARD" ]; then
+  echo "[jinghu-audio] xr-snd-card not found in /proc/asound/cards:"
+  cat /proc/asound/cards 2>/dev/null || true
+  exit 1
+fi
+echo "[jinghu-audio] Found sound card #$CARD"
+
+set_ctl() {
+  amixer -c "$CARD" cset name="$1" "$2" >/dev/null 2>&1 \
+    && echo "  [OK] $1 = $2" \
+    || echo "  [SKIP] $1"
+}
+
+# 1. Route FE XR_media0 (PCM 0) -> BE XR_TDM7_RX (8x SmartPAs)
+set_ctl "XR_TDM7_RX Mixer XR_media0" "1"
+
+# 2. Enable 4x CS35L43 Woofers (conservative initial volume/gain)
+for p in WUL WUR WDL WDR; do
+  set_ctl "$p PCM Source" "ASPRX1"
+  set_ctl "$p AMP Enable Switch" "1"
+  set_ctl "$p Amp Gain" "10"
+  set_ctl "$p Digital PCM Volume" "800"
+done
+
+# 3. Enable 4x CS35L45 Tweeters (conservative initial volume/gain)
+for p in TUL TUR TDL TDR; do
+  set_ctl "$p DACPCM Source" "ASP_RX1"
+  set_ctl "$p AMP Enable Switch" "1"
+  set_ctl "$p Amp Gain" "10"
+  set_ctl "$p Digital PCM Volume" "800"
+done
+
+echo "[jinghu-audio] Active PCM devices:"
+aplay -l 2>/dev/null || true

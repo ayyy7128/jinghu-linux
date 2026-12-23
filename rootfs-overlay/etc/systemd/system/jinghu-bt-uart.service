@@ -1,0 +1,12 @@
+[Unit]
+Description=Xiaomi Pad 7 Ultra MT6639 Bluetooth UART Launcher (by ayyy)
+After=systemd-udevd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/uart_launcher -f 3 -p /dev/ttyXR0
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

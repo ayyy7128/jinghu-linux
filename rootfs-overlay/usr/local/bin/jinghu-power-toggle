@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -u
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+BL="/sys/class/backlight/panel0-backlight/brightness"
+SAVE="/tmp/jinghu-saved-brightness"
+
+cur=$(cat "$BL" 2>/dev/null || echo 1500)
+if [ "$cur" -gt 0 ]; then
+  echo "$cur" > "$SAVE"
+  dms ipc call lock lock >/dev/null 2>&1 || true
+  sleep 0.2
+  echo 0 > "$BL" 2>/dev/null || true
+else
+  prev=$(cat "$SAVE" 2>/dev/null || echo 1500)
+  [ "$prev" -lt 200 ] && prev=1500
+  echo "$prev" > "$BL" 2>/dev/null || true
+fi

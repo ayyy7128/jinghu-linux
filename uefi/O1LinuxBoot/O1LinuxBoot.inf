@@ -1,0 +1,50 @@
+## @file
+#  Standalone Linux ARM64 Direct Boot Application for XRING O1 (jinghu).
+#
+#  Loads \LINUX\Image, \LINUX\initramfs.img, and optional \LINUX\cmdline.txt
+#  from any FAT32 SimpleFileSystem (ESP), inherits ABL LiveFDT, and jumps to Linux.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010018
+  BASE_NAME                      = O1LinuxBoot
+  FILE_GUID                      = 8B2E4D19-5C73-4A91-B604-3F9A2E1C7D02
+  MODULE_TYPE                    = UEFI_APPLICATION
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = O1LinuxBootMain
+
+[Sources]
+  O1LinuxBoot.c
+  O1LinuxJump.S
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  ArmPkg/ArmPkg.dec
+  O1Pkg/O1Pkg.dec
+
+[LibraryClasses]
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiRuntimeServicesTableLib
+  UefiLib
+  BaseLib
+  BaseMemoryLib
+  MemoryAllocationLib
+  CacheMaintenanceLib
+  IoLib
+  PrintLib
+  DebugLib
+  ArmLib
+  FdtLib
+
+[Guids]
+  gFdtTableGuid
+  gEfiFileInfoGuid
+
+[Protocols]
+  gEfiSimpleFileSystemProtocolGuid
+  gEfiGraphicsOutputProtocolGuid
+  gEfiSimpleTextInProtocolGuid

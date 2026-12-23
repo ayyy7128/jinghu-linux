@@ -1,0 +1,11 @@
+[Unit]
+Description=jinghu XRING O1 Linux Peripheral Bringup (by ayyy)
+After=local-fs.target systemd-udevd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/jinghu-bringup.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

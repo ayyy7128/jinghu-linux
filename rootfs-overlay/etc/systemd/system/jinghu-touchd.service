@@ -1,0 +1,16 @@
+[Unit]
+Description=Xiaomi Pad 7 Ultra GT7997F THP Multi-Touch Daemon
+After=systemd-modules-load.service systemd-udev-settle.service jinghu-bringup.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStartPre=/bin/sh -c "for i in $(seq 1 30); do [ -c /dev/xiaomi-touch ] && [ -w /sys/class/touch/touch_dev/enable_touch_raw ] && exit 0; sleep 0.5; done; exit 1"
+ExecStart=/usr/local/bin/jinghu-touchd
+Restart=always
+RestartSec=2
+CPUSchedulingPolicy=fifo
+CPUSchedulingPriority=50
+
+[Install]
+WantedBy=multi-user.target
