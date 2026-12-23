@@ -97,6 +97,6 @@ ESP:\LINUX\cmdline.txt
 ---
 
 ## 致谢
-- **@KiLiminal-Lab** — 提供玄戒 XRING O1 Linux 6.18 内核基线、相关补丁及平台驱动模块支持
+- [@KiLiminal-Lab](https://github.com/KiLiminal-Lab) — 提供玄戒 XRING O1 Linux 6.18 内核基线、相关补丁及平台驱动模块支持
 - **Project Silicium / Mu** — 玄戒 XRING O1 ARM64 UEFI 基础架构
 - **Arch Linux ARM**、**Niri**、**DankMaterialShell (DMS)**、**Mesa Panthor** 开源社区
