@@ -104,9 +104,12 @@ fi
 sleep 1
 if [ -e /dev/wmtWifi ]; then
     echo "=== activating /dev/wmtWifi ===" > "$LOGDIR/wifi_bringup.log"
-    if [ -f /mnt/vendor/nvdata/APCFG/APRDEB/WIFI ]; then
-        /usr/local/bin/wmt_nvram_push /mnt/vendor/nvdata/APCFG/APRDEB/WIFI /dev/wmtWifi >> "$LOGDIR/wifi_bringup.log" 2>&1
-    fi
+    for nv in /mnt/vendor/nvdata/APCFG/APRDEB/WIFI /lib/firmware/WIFI; do
+        if [ -f "$nv" ]; then
+            /usr/local/bin/wmt_nvram_push "$nv" /dev/wmtWifi >> "$LOGDIR/wifi_bringup.log" 2>&1
+            break
+        fi
+    done
     printf "1" > /dev/wmtWifi 2>> "$LOGDIR/wifi_bringup.log"
     echo "wmtWifi_rc=$?" >> "$LOGDIR/wifi_bringup.log"
     sleep 3

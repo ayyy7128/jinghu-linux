@@ -56,8 +56,20 @@ jinghu-linux/
 
 ## 快速部署指南（Arch Linux ARM）
 
-### 1. 准备 ESP 引导文件
-从本仓库 [Releases](https://github.com/ayyy7128/jinghu-linux/releases) 下载 `jinghu-linux-6.18.21-ayyy-esp.tar.gz`，解压到 FAT32 ESP 分区根目录，使其包含：
+### 方式一：一键全合一单包部署（推荐，开机直接进桌面）
+
+1. 从本仓库 [Releases](https://github.com/ayyy7128/jinghu-linux/releases) 下载全合一单包 `O1-LinuxPack-jinghu-6.18.21-v*.zip`（已预装 Arch Linux ARM、Linux `6.18.21-jinghu-linux-ayyy` 内核与全部驱动模块、Panthor GPU、Niri + DMS 桌面、PipeWire 音频、BlueZ 蓝牙、`jinghu-touchd` 触控、`squeekboard` 虚拟键盘与 SDDM 自动登录）。
+2. 多系统 UEFI 固件请前往 [ayyy7128/Mu-XringO1](https://github.com/ayyy7128/Mu-XringO1) 获取（**本仓库 Release 不包含 UEFI 固件**）。
+3. 在 **O1 多系统一键部署工具** 中导入该单包与 UEFI，工具会自动写入 `ESP:\LINUX\*`、刷写并自动扩容 `linux` 分区、从本机 Android 提取专有固件到 `/lib/firmware` 并配置好全部 systemd 服务。
+4. 重启在 UEFI 菜单中选择 **Linux**，即可自动登录进入 Niri + DMS 桌面。
+   - 默认桌面用户：`jinghu`，默认密码：`123456`（已加入 `wheel` 组支持 `sudo`）。
+
+---
+
+### 方式二：手动从零部署
+
+#### 1. 准备 ESP 引导文件
+将 `LINUX/Image`、`LINUX/initramfs.img`、`uefi/esp-template/LINUX/cmdline.txt` 放入 FAT32 ESP 分区：
 
 ```text
 ESP:\LINUX\Image
@@ -65,19 +77,19 @@ ESP:\LINUX\initramfs.img
 ESP:\LINUX\cmdline.txt
 ```
 
-多系统 UEFI 固件请前往 [ayyy7128/Mu-XringO1](https://github.com/ayyy7128/Mu-XringO1) 获取（**本仓库 Release 不包含 UEFI 固件**），开机在 UEFI 菜单中选择 **Linux** 即可引导。
+多系统 UEFI 请前往 [ayyy7128/Mu-XringO1](https://github.com/ayyy7128/Mu-XringO1) 获取。
 
-### 2. 准备 Rootfs
+#### 2. 准备 Rootfs
 - **方式 A（独立分区）**：创建卷标为 `LINUX`（或 GPT 分区名为 `linux`）的 `ext4` 分区，并解压 `ArchLinuxARM-aarch64-latest.tar.gz`。
 - **方式 B（NTFS 回环镜像）**：将 `ext4` 镜像放在 Windows NTFS 分区下的 `\Linux\linux.img`，`early_init` 会自动挂载并切换根文件系统。
 
-### 3. 安装内核模块、固件与系统覆盖层
-1. 将 Release 中的 `jinghu-linux-6.18.21-ayyy-modules.tar.gz` 解压到目标系统根目录 `/`（已包含完整的 `6.18.21-jinghu-linux-ayyy` 内核模块及已签名的外部驱动 `btmtk_uart_unify.ko`、`goodix_core.ko`、`xiaomi_touch_jinghu.ko`、`panthor.ko`、`xring-drm.ko`、`nanosic_driver.ko`、`xiaomi_keyboard_driver.ko`），然后执行 `depmod -a 6.18.21-jinghu-linux-ayyy`。
-2. 从你**自己设备**的 Android `/vendor/firmware` 与 `/odm/firmware` 提取所需专有固件放到 `/lib/firmware`（本仓库**不**分发任何闭源厂商固件）。
-3. 将 `jinghu-linux-userspace-aarch64.tar.gz` 解压到 `/usr/local/bin/`（也可使用 `aarch64` 工具链自行编译 `tools/` 下源码）。
-4. 应用系统配置覆盖层并启用服务：
+#### 3. 安装内核模块、固件与一键桌面
+1. 将内核模块树（`/usr/lib/modules/6.18.21-jinghu-linux-ayyy`）解压到目标系统 `/`，执行 `depmod -a 6.18.21-jinghu-linux-ayyy`。
+2. 从你**自己设备**的 Android `/vendor/firmware` 与 `/odm/firmware` 复制固件到 `/lib/firmware`（本仓库**不**分发任何闭源厂商固件；关键文件包含 `mali_csffw.bin`、`goodix_*`、`WIFI_MT6639_*`、`BT_RAM_CODE_MT6639_*`、`conninfra.cfg`、`WIFI` NVRAM 等）。
+3. 将 `jinghu-touchd`、`jinghu-bt-bridge`、`uart_launcher`、`wmt_nvram_push` 放入 `/usr/local/bin/`。
+4. 在系统内执行一键桌面安装脚本（自动装齐 Niri + DMS + Panthor GPU + PipeWire + BlueZ + SDDM + 虚拟键盘，创建用户 `jinghu` / `123456` 并配置自动登录）：
    ```bash
-   sudo ./scripts/install-overlay.sh /
+   sudo ./scripts/setup-desktop.sh
    ```
 
 ---

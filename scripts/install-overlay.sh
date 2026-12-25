@@ -14,6 +14,8 @@ install -d "$TARGET/etc/bluetooth" \
   "$TARGET/etc/modules-load.d" \
   "$TARGET/etc/pipewire/pipewire.conf.d" \
   "$TARGET/etc/wireplumber/wireplumber.conf.d" \
+  "$TARGET/etc/sddm.conf.d" \
+  "$TARGET/etc/sudoers.d" \
   "$TARGET/etc/udev/rules.d" \
   "$TARGET/etc/systemd/system" \
   "$TARGET/usr/lib/systemd/system-shutdown" \
@@ -23,6 +25,8 @@ cp -a "$OVERLAY/etc/." "$TARGET/etc/"
 cp -a "$OVERLAY/usr/." "$TARGET/usr/"
 
 chmod 0755 "$TARGET/usr/local/bin/"* "$TARGET/usr/lib/systemd/system-shutdown/99-jinghu-reboot.shutdown"
+chmod 0440 "$TARGET/etc/sudoers.d/10-jinghu-wheel"
+chmod 0644 "$TARGET/etc/systemd/system/jinghu-"*.service
 
 if [ -d "$TARGET/home/$DESKTOP_USER" ]; then
   install -d "$TARGET/home/$DESKTOP_USER/.config/niri"
@@ -44,7 +48,10 @@ if [ "$TARGET" = "/" ]; then
     jinghu-bt-uart.service \
     jinghu-bt-bridge.service \
     jinghu-pwrkey.service \
-    bluetooth.service
+    bluetooth.service \
+    NetworkManager.service \
+    sshd.service \
+    sddm.service || true
   udevadm control --reload-rules || true
   echo "[jinghu-linux] Overlay installed and systemd services enabled."
 else

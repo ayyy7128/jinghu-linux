@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -u
+if command -v dms >/dev/null 2>&1; then
+  exec dms run
+fi
+command -v mako >/dev/null 2>&1 && mako >/dev/null 2>&1 &
+if command -v waybar >/dev/null 2>&1; then
+  exec waybar
+fi

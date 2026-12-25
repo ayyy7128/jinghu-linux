@@ -57,7 +57,7 @@ layout {
 prefer-no-csd
 
 spawn-at-startup "xwayland-satellite"
-spawn-at-startup "dms" "run"
+spawn-at-startup "/usr/local/bin/jinghu-session-shell"
 spawn-at-startup "squeekboard"
 
 environment {
