@@ -13,6 +13,7 @@ OUT_DIR="${6:?need output staging dir}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+DMS_TAR="${DMS_TARBALL:-$REPO_ROOT/prebuilt/dms-full-arm64-v1.6.3.tar.gz}"
 WORK="$(mktemp -d /tmp/jinghu_pack.XXXXXX)"
 MNT="$WORK/mnt"
 
@@ -43,15 +44,26 @@ mount -t sysfs sys "$MNT/sys"
 
 chroot "$MNT" /bin/bash -c 'pacman-key --init && pacman-key --populate archlinuxarm'
 mkdir -p "$MNT/tmp/jinghu-linux"
-cp -a "$REPO_ROOT/rootfs-overlay" "$REPO_ROOT/scripts" "$MNT/tmp/jinghu-linux/"
-tar -xzf "$MOD_TAR" -C "$MNT"
-install -d "$MNT/usr/local/bin"
-cp -a "$USER_DIR/." "$MNT/usr/local/bin/"
-chmod 0755 "$MNT/usr/local/bin/"*
+cp -r --no-preserve=mode,ownership "$REPO_ROOT/rootfs-overlay" "$REPO_ROOT/scripts" "$MNT/tmp/jinghu-linux/"
+chmod 0755 "$MNT/tmp/jinghu-linux/scripts/"*.sh
+if [ -f "$DMS_TAR" ]; then
+  cp -f "$DMS_TAR" "$MNT/tmp/jinghu-linux/dms-full-arm64.tar.gz"
+fi
+tar -xzf "$MOD_TAR" --no-same-owner -C "$MNT"
+install -d -m 0755 -o root -g root "$MNT/usr/local/bin"
+for bin in "$USER_DIR"/*; do
+  [ -f "$bin" ] && install -m 0755 -o root -g root "$bin" "$MNT/usr/local/bin/$(basename "$bin")"
+done
 
-chroot "$MNT" /bin/bash -c '/tmp/jinghu-linux/scripts/setup-desktop.sh'
+chroot "$MNT" /bin/bash -c 'DMS_TARBALL=/tmp/jinghu-linux/dms-full-arm64.tar.gz /tmp/jinghu-linux/scripts/setup-desktop.sh'
 chroot "$MNT" /bin/bash -c 'depmod -a 6.18.21-jinghu-linux-ayyy || true'
 chroot "$MNT" /bin/bash -c 'pacman -Rns --noconfirm linux-aarch64 linux-firmware 2>/dev/null || true; pacman -Scc --noconfirm'
+
+# Verify rootfs permissions are clean (no WSL DrvFs 0777/1000:1000 pollution)
+chmod 0755 "$MNT/etc" "$MNT/usr" "$MNT/usr/local" "$MNT/usr/local/bin" "$MNT/etc/systemd" "$MNT/etc/systemd/system"
+chown root:root "$MNT/etc" "$MNT/usr" "$MNT/usr/local" "$MNT/usr/local/bin" "$MNT/etc/systemd" "$MNT/etc/systemd/system"
+chmod 0750 "$MNT/etc/sudoers.d" && chown root:root "$MNT/etc/sudoers.d"
+chmod 0440 "$MNT/etc/sudoers.d/10-jinghu-wheel" && chown root:root "$MNT/etc/sudoers.d/10-jinghu-wheel"
 
 sed -i '/^DisableSandbox$/d' "$MNT/etc/pacman.conf"
 rm -rf "$MNT/tmp/jinghu-linux" "$MNT/usr/bin/qemu-aarch64-static"

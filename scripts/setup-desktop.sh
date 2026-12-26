@@ -12,9 +12,9 @@ echo "[jinghu-linux] 1/5 安装桌面、GPU、音频、蓝牙与网络软件包.
 pacman -Syu --noconfirm --needed \
   mesa vulkan-panfrost \
   niri sddm xwayland-satellite quickshell \
-  squeekboard foot fuzzel mako grim slurp wl-clipboard \
+  squeekboard foot fuzzel mako waybar grim slurp wl-clipboard \
   pipewire pipewire-pulse pipewire-alsa wireplumber alsa-utils \
-  bluez bluez-utils networkmanager upower brightnessctl \
+  bluez bluez-utils networkmanager wireless-regdb upower brightnessctl \
   xdg-desktop-portal-gtk xdg-desktop-portal-gnome polkit-gnome qt6-wayland \
   noto-fonts noto-fonts-cjk firefox \
   sudo python openssh usbutils pciutils nano
@@ -22,16 +22,24 @@ pacman -Syu --noconfirm --needed \
 echo "[jinghu-linux] 2/5 安装 DankMaterialShell (DMS) ARM64..."
 if ! command -v dms >/dev/null 2>&1; then
   TMP_DMS="$(mktemp -d)"
-  if curl -fL --retry 3 -o "$TMP_DMS/dms-full-arm64.tar.gz" \
-      "https://github.com/AvengeMedia/DankMaterialShell/releases/latest/download/dms-full-arm64.tar.gz"; then
-    tar -xzf "$TMP_DMS/dms-full-arm64.tar.gz" -C "$TMP_DMS"
-    find "$TMP_DMS" -type f -name 'dms' -exec install -m 0755 {} /usr/local/bin/dms \;
-    if [ -d "$TMP_DMS/dms" ] || [ -d "$TMP_DMS/quickshell" ]; then
-      install -d /etc/xdg/quickshell/dms
-      cp -a "$TMP_DMS/." /etc/xdg/quickshell/dms/ 2>/dev/null || true
-    fi
+  DMS_VERSION="${DMS_VERSION:-v1.6.3}"
+  DMS_SRC="${DMS_TARBALL:-}"
+  if [ -n "$DMS_SRC" ] && [ -f "$DMS_SRC" ]; then
+    cp -f "$DMS_SRC" "$TMP_DMS/dms-full-arm64.tar.gz"
+  elif curl -fL --retry 3 -o "$TMP_DMS/dms-full-arm64.tar.gz" \
+      "https://github.com/AvengeMedia/DankMaterialShell/releases/download/${DMS_VERSION}/dms-full-arm64.tar.gz"; then
+    :
   else
-    echo "[jinghu-linux] 警告：DMS 下载失败，首次联网后可手动安装或运行 dms"
+    echo "[jinghu-linux] 警告：DMS 下载失败，将回退到 waybar + mako，联网后可手动安装 dms"
+    rm -f "$TMP_DMS/dms-full-arm64.tar.gz"
+  fi
+  if [ -f "$TMP_DMS/dms-full-arm64.tar.gz" ]; then
+    tar -xzf "$TMP_DMS/dms-full-arm64.tar.gz" -C "$TMP_DMS"
+    DMS_BIN="$(find "$TMP_DMS" -type f -name 'dms' | head -n1)"
+    if [ -n "$DMS_BIN" ]; then
+      install -m 0755 -o root -g root "$DMS_BIN" /usr/local/bin/dms
+      echo "[jinghu-linux] 已安装 /usr/local/bin/dms"
+    fi
   fi
   rm -rf "$TMP_DMS"
 fi

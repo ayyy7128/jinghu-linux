@@ -1,9 +1,21 @@
 #!/usr/bin/env bash
 set -u
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}"
+mkdir -p "$STATE_DIR"
+LOG_FILE="$STATE_DIR/jinghu-session-shell.log"
+exec >>"$LOG_FILE" 2>&1
+
+echo "[$(date -Is)] jinghu-session-shell start (WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-unset})"
+
 if command -v dms >/dev/null 2>&1; then
-  exec dms run
+  dms run
+  rc=$?
+  echo "[$(date -Is)] dms run exited with status $rc, falling back to mako + waybar"
 fi
+
 command -v mako >/dev/null 2>&1 && mako >/dev/null 2>&1 &
 if command -v waybar >/dev/null 2>&1; then
   exec waybar
 fi
+echo "[$(date -Is)] fallback shell not found (waybar missing)"

@@ -79,6 +79,17 @@ for m in external_tcpc subpmic_sc6601a subpmic_sc6601a_cid subpmic_sc6601a_drive
     echo "rc=$?" >> "$LOGDIR/modprobe.log"
 done
 
+# 1.5 Ensure conninfra.cfg sets pre_cal_mode=2 so MT6639 BT skips blocking pre-cal
+if [ -d /lib/firmware ]; then
+    if [ -f /lib/firmware/conninfra.cfg ]; then
+        if ! grep -q '^pre_cal_mode=' /lib/firmware/conninfra.cfg 2>/dev/null; then
+            printf '\npre_cal_mode=2\n' >> /lib/firmware/conninfra.cfg
+        fi
+    else
+        printf 'co_clock_flag=1\npre_cal_mode=2\n' > /lib/firmware/conninfra.cfg
+    fi
+fi
+
 # 2. Bring up Display, GPU, Wi-Fi 7, BT, Keyboard (gives TCPC ~2s to populate dwc3 UDC)
 for m in drm_display_helper xring-drm \
          pcie_xring connfem conninfra shub_conn_ipc_if wmt_chrdev_wifi_connac3 \
@@ -104,6 +115,20 @@ fi
 sleep 1
 if [ -e /dev/wmtWifi ]; then
     echo "=== activating /dev/wmtWifi ===" > "$LOGDIR/wifi_bringup.log"
+    if [ ! -f /lib/firmware/WIFI ] && [ ! -f /mnt/vendor/nvdata/APCFG/APRDEB/WIFI ]; then
+        NV_DEV=$(awk -F= '/^PARTNAME=nvdata$/{print FILENAME}' /sys/class/block/*/uevent 2>/dev/null | head -n1 | sed 's|/sys/class/block/||;s|/uevent||')
+        if [ -n "$NV_DEV" ]; then
+            mkdir -p /mnt/nvdata_ro /lib/firmware
+            if mount -t ext4 -o ro,noload "/dev/$NV_DEV" /mnt/nvdata_ro 2>> "$LOGDIR/wifi_bringup.log"; then
+                if [ -f /mnt/nvdata_ro/APCFG/APRDEB/WIFI ]; then
+                    cp -f /mnt/nvdata_ro/APCFG/APRDEB/WIFI /lib/firmware/WIFI
+                    chmod 0644 /lib/firmware/WIFI
+                    echo "[wifi] extracted NVRAM from /dev/$NV_DEV -> /lib/firmware/WIFI" >> "$LOGDIR/wifi_bringup.log"
+                fi
+                umount /mnt/nvdata_ro 2>/dev/null || true
+            fi
+        fi
+    fi
     for nv in /mnt/vendor/nvdata/APCFG/APRDEB/WIFI /lib/firmware/WIFI; do
         if [ -f "$nv" ]; then
             /usr/local/bin/wmt_nvram_push "$nv" /dev/wmtWifi >> "$LOGDIR/wifi_bringup.log" 2>&1

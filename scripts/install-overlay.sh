@@ -9,30 +9,42 @@ DESKTOP_USER="${DESKTOP_USER:-jinghu}"
 
 echo "[jinghu-linux] Installing rootfs overlay to: $TARGET"
 
-install -d "$TARGET/etc/bluetooth" \
+install -d -m 0755 -o root -g root \
+  "$TARGET/etc/bluetooth" \
   "$TARGET/etc/modprobe.d" \
   "$TARGET/etc/modules-load.d" \
   "$TARGET/etc/pipewire/pipewire.conf.d" \
   "$TARGET/etc/wireplumber/wireplumber.conf.d" \
   "$TARGET/etc/sddm.conf.d" \
-  "$TARGET/etc/sudoers.d" \
   "$TARGET/etc/udev/rules.d" \
   "$TARGET/etc/systemd/system" \
   "$TARGET/usr/lib/systemd/system-shutdown" \
   "$TARGET/usr/local/bin"
+install -d -m 0750 -o root -g root "$TARGET/etc/sudoers.d"
 
-cp -a "$OVERLAY/etc/." "$TARGET/etc/"
-cp -a "$OVERLAY/usr/." "$TARGET/usr/"
+install_file() {
+  local src="$1" dst="$2" mode="$3"
+  install -D -m "$mode" -o root -g root "$src" "$dst"
+}
 
-chmod 0755 "$TARGET/usr/local/bin/"* "$TARGET/usr/lib/systemd/system-shutdown/99-jinghu-reboot.shutdown"
-chmod 0440 "$TARGET/etc/sudoers.d/10-jinghu-wheel"
-chmod 0644 "$TARGET/etc/systemd/system/jinghu-"*.service
+while IFS= read -r -d '' f; do
+  rel="${f#"$OVERLAY/"}"
+  mode="0644"
+  case "$rel" in
+    etc/sudoers.d/*) mode="0440" ;;
+    usr/local/bin/*|usr/lib/systemd/system-shutdown/*) mode="0755" ;;
+  esac
+  install_file "$f" "$TARGET/$rel" "$mode"
+done < <(find "$OVERLAY/etc" "$OVERLAY/usr" -type f -print0)
 
 if [ -d "$TARGET/home/$DESKTOP_USER" ]; then
-  install -d "$TARGET/home/$DESKTOP_USER/.config/niri"
-  cp -a "$OVERLAY/skel/.config/niri/config.kdl" "$TARGET/home/$DESKTOP_USER/.config/niri/config.kdl"
+  install -d -m 0755 "$TARGET/home/$DESKTOP_USER/.config/niri/dms"
+  while IFS= read -r -d '' f; do
+    rel="${f#"$OVERLAY/skel/"}"
+    install -D -m 0644 "$f" "$TARGET/home/$DESKTOP_USER/$rel"
+  done < <(find "$OVERLAY/skel" -type f -print0)
   if [ "$TARGET" = "/" ] && id "$DESKTOP_USER" >/dev/null 2>&1; then
-    chown -R "$DESKTOP_USER:$DESKTOP_USER" "$TARGET/home/$DESKTOP_USER/.config/niri"
+    chown -R "$DESKTOP_USER:$DESKTOP_USER" "$TARGET/home/$DESKTOP_USER/.config"
   fi
 fi
 

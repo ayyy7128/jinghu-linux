@@ -1,7 +1,7 @@
 [Unit]
 Description=Xiaomi Pad 7 Ultra MT6639 /dev/stpbt to BlueZ HCI Bridge (by ayyy)
 After=jinghu-bringup.service jinghu-bt-uart.service bluetooth.service
-Wants=jinghu-bt-uart.service
+Wants=jinghu-bt-uart.service bluetooth.service
 
 [Service]
 Type=simple
