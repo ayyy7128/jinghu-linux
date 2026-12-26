@@ -57,7 +57,8 @@ done
 
 chroot "$MNT" /bin/bash -c 'DMS_TARBALL=/tmp/jinghu-linux/dms-full-arm64.tar.gz /tmp/jinghu-linux/scripts/setup-desktop.sh'
 chroot "$MNT" /bin/bash -c 'depmod -a 6.18.21-jinghu-linux-ayyy || true'
-chroot "$MNT" /bin/bash -c 'pacman -Rns --noconfirm linux-aarch64 linux-firmware 2>/dev/null || true; pacman -Scc --noconfirm'
+chroot "$MNT" /bin/bash -c 'pacman -Rns --noconfirm linux-aarch64 linux-firmware 2>/dev/null || true'
+rm -rf "$MNT/var/cache/pacman/pkg/"* "$MNT/var/log/pacman.log"
 
 # Verify rootfs permissions are clean (no WSL DrvFs 0777/1000:1000 pollution)
 chmod 0755 "$MNT/etc" "$MNT/usr" "$MNT/usr/local" "$MNT/usr/local/bin" "$MNT/etc/systemd" "$MNT/etc/systemd/system"
@@ -67,10 +68,30 @@ chmod 0440 "$MNT/etc/sudoers.d/10-jinghu-wheel" && chown root:root "$MNT/etc/sud
 
 sed -i '/^DisableSandbox$/d' "$MNT/etc/pacman.conf"
 rm -rf "$MNT/tmp/jinghu-linux" "$MNT/usr/bin/qemu-aarch64-static"
-umount -lf "$MNT/dev" "$MNT/proc" "$MNT/sys" "$MNT"
+
+# Terminate any lingering processes inside chroot (e.g. gpg-agent from pacman-key) before strict unmount
+for p in /proc/[0-9]*; do
+  pid="${p#/proc/}"
+  rootlink="$(readlink "$p/root" 2>/dev/null || true)"
+  if [ "$rootlink" = "$MNT" ]; then
+    kill -9 "$pid" 2>/dev/null || true
+  fi
+done
+sleep 1
+sync
+umount "$MNT/dev"
+umount "$MNT/proc"
+umount "$MNT/sys"
+umount "$MNT"
+sync
 
 e2fsck -f -y "$WORK/rootfs.img" || [ $? -le 1 ]
 resize2fs -M "$WORK/rootfs.img"
+e2fsck -f -n "$WORK/rootfs.img"
+mount -o loop,ro "$WORK/rootfs.img" "$MNT"
+test -x "$MNT/usr/local/bin/dms"
+test -f "$MNT/home/jinghu/.config/niri/dms/colors.kdl"
+umount "$MNT"
 zstd -19 -T0 "$WORK/rootfs.img" -o "$OUT_DIR/rootfs.img.zst"
 
 cp -f "$ESP_DIR/Image" "$ESP_DIR/initramfs.img" "$ESP_DIR/cmdline.txt" "$OUT_DIR/esp/LINUX/"
